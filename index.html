@@ -1,0 +1,1315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Muse AI Premiere</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#17181c;
+    --bg-deep:#101116;
+    --panel:#1f2026;
+    --panel-2:#26272f;
+    --panel-3:#2e2f38;
+    --line:#3a3b46;
+    --line-soft:#2c2d36;
+    --text:#ececf0;
+    --muted:#a2a3b0;
+    --faint:#6f707e;
+    --accent:#ffd23f;
+    --accent-ink:#191400;
+    --teal:#2fbfa5;
+    --clip-v:#5b7fa6;
+    --clip-v2:#8a6fb8;
+    --clip-a:#3d9970;
+    --clip-a2:#b8873a;
+    --danger:#ff6b5e;
+    --ok:#43d68a;
+    --monitor:#000;
+    --radius:8px;
+    --font:"IBM Plex Sans",system-ui,sans-serif;
+    --cond:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      color-scheme: light;
+      --bg:#d8d9de;
+      --bg-deep:#c6c7cd;
+      --panel:#e8e9ed;
+      --panel-2:#dedfe5;
+      --panel-3:#d2d3da;
+      --line:#b3b4be;
+      --line-soft:#c2c3cc;
+      --text:#1c1d22;
+      --muted:#4c4d58;
+      --faint:#7a7b86;
+      --accent:#e0a800;
+      --accent-ink:#1c1500;
+      --monitor:#0a0a0c;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--font);
+    background:var(--bg-deep);
+    color:var(--text);
+    font-size:14px;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+  /* ---------- Command bar ---------- */
+  .commandbar{
+    display:flex;align-items:center;gap:4px;flex-wrap:wrap;
+    background:var(--panel);border-bottom:1px solid var(--line);
+    padding:6px 10px;position:sticky;top:0;z-index:40;
+  }
+  .brandmark{
+    font-family:var(--cond);font-weight:700;font-size:17px;letter-spacing:.04em;
+    padding:4px 10px 4px 2px;margin-right:2px;white-space:nowrap;
+  }
+  .brandmark em{font-style:normal;color:var(--accent)}
+  .menubar{display:flex;gap:0;flex-wrap:wrap}
+  .menubar button{
+    background:none;border:0;color:var(--muted);font-size:13px;
+    padding:6px 9px;border-radius:5px;min-height:2.25rem;
+  }
+  .menubar button:hover{background:var(--panel-3);color:var(--text)}
+  .commandbar .spacer{flex:1}
+  .seq-switch{
+    display:flex;background:var(--bg);border:1px solid var(--line);border-radius:7px;overflow:hidden;
+  }
+  .seq-switch button{
+    border:0;background:none;color:var(--muted);font-size:12.5px;font-weight:600;
+    padding:6px 12px;min-height:2.25rem;
+  }
+  .seq-switch button[aria-pressed="true"]{background:var(--panel-3);color:var(--text)}
+  .run-btn{
+    background:var(--accent);color:var(--accent-ink);border:0;border-radius:7px;
+    font-family:var(--cond);font-weight:700;font-size:16px;letter-spacing:.05em;
+    padding:8px 20px;display:inline-flex;align-items:center;gap:9px;min-height:2.75rem;
+    box-shadow:0 1px 0 rgba(0,0,0,.35);
+  }
+  .run-btn:hover:not(:disabled){filter:brightness(1.07)}
+  .run-btn:disabled{opacity:.45;cursor:not-allowed}
+  .run-btn .tri{width:0;height:0;border-left:11px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent}
+
+  /* ---------- Status strip ---------- */
+  .statusstrip{
+    display:flex;gap:8px 22px;flex-wrap:wrap;align-items:center;
+    background:var(--bg);border-bottom:1px solid var(--line-soft);
+    padding:7px 14px;font-size:12.5px;color:var(--muted);
+  }
+  .statusstrip b{color:var(--text);font-weight:600}
+  .statusstrip .mono{font-family:var(--mono);font-size:12px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--faint);display:inline-block;vertical-align:-1px;margin-right:6px}
+  .dot.working{background:var(--accent);animation:pulse 1s infinite}
+  .dot.done{background:var(--ok)}
+  @keyframes pulse{50%{opacity:.35}}
+  @media (prefers-reduced-motion: reduce){.dot.working{animation:none}}
+
+  /* ---------- Workspace grid ---------- */
+  .workspace{
+    display:grid;gap:8px;padding:8px;
+    grid-template-columns:290px minmax(0,1fr) 330px;
+    grid-template-areas:"bin monitor pipe" "bin log pipe";
+    align-items:start;
+  }
+  .panel{
+    background:var(--panel);border:1px solid var(--line-soft);border-radius:var(--radius);
+    overflow:hidden;min-width:0;
+  }
+  .panel-head{
+    display:flex;align-items:center;gap:8px;
+    background:var(--panel-2);border-bottom:1px solid var(--line-soft);
+    padding:7px 12px;
+  }
+  .panel-head h2{
+    font-family:var(--cond);font-size:13px;font-weight:700;letter-spacing:.09em;
+    text-transform:uppercase;margin:0;color:var(--text);
+  }
+  .panel-head .tab{
+    font-size:12px;color:var(--muted);padding:3px 8px;border-radius:4px;
+  }
+  .panel-head .tab.on{background:var(--panel-3);color:var(--text);font-weight:600}
+  .panel-body{padding:12px}
+  .bin-panel{grid-area:bin}
+  .monitor-panel{grid-area:monitor}
+  .pipe-panel{grid-area:pipe}
+  .log-panel{grid-area:log}
+
+  /* ---------- Media bin ---------- */
+  .dropzone{
+    border:1.5px dashed var(--line);border-radius:var(--radius);
+    padding:20px 14px;text-align:center;background:var(--bg);
+    transition:border-color .15s, background .15s;
+  }
+  .dropzone.drag{border-color:var(--accent);background:var(--panel-2)}
+  .dropzone .big{font-family:var(--cond);font-weight:700;font-size:17px;margin:8px 0 2px}
+  .dropzone p{margin:0;color:var(--muted);font-size:12.5px}
+  .dropzone .limit{display:inline-block;margin-top:9px;font-family:var(--mono);font-size:11px;
+    border:1px solid var(--line);border-radius:20px;padding:3px 10px;color:var(--muted)}
+  .upload-btn{
+    background:var(--panel-3);color:var(--text);border:1px solid var(--line);
+    border-radius:6px;font-weight:600;font-size:13px;padding:8px 16px;margin-top:12px;min-height:2.5rem;
+  }
+  .upload-btn:hover{border-color:var(--faint)}
+  .file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+  .media-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+  .media-item{
+    display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;
+    background:var(--bg);border:1px solid var(--line-soft);border-radius:7px;padding:8px;
+  }
+  .media-item.sel{border-color:var(--accent)}
+  .thumb{
+    width:52px;height:34px;border-radius:4px;background:#0c0d12;position:relative;overflow:hidden;flex:none;
+  }
+  .thumb::after{
+    content:"";position:absolute;inset:0;
+    background:
+      linear-gradient(180deg,transparent 62%,rgba(0,0,0,.55) 62%),
+      radial-gradient(circle at 30% 34%,#ffd23f 0 5px,transparent 6px),
+      linear-gradient(160deg,#33506e 0 55%,#1d2c3e 55% 100%);
+  }
+  .media-item .name{font-weight:600;font-size:13px;word-break:break-all}
+  .media-item .meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .badge{
+    display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+    border-radius:4px;padding:2px 7px;margin-top:3px;
+  }
+  .badge.ready{background:rgba(67,214,138,.16);color:var(--ok)}
+  .badge.over{background:rgba(255,107,94,.16);color:var(--danger)}
+  .badge.idle{background:var(--panel-3);color:var(--muted)}
+  .specs{margin:14px 0 0;border-top:1px solid var(--line-soft);padding-top:10px}
+  .specs dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:12.5px}
+  .specs dt{color:var(--faint)}
+  .specs dd{margin:0;font-family:var(--mono);font-size:12px;text-align:right}
+  .bin-note{font-size:12px;color:var(--muted);margin:12px 0 0}
+
+  /* ---------- Monitor ---------- */
+  .monitor-wrap{background:#000;padding:10px 10px 0}
+  .screen{
+    position:relative;aspect-ratio:16/9;background:var(--monitor);border-radius:4px;overflow:hidden;
+  }
+  .screen video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+  .scene{position:absolute;inset:0}
+  .scene svg{width:100%;height:100%;display:block}
+  .safe-frame{position:absolute;inset:6% 5%;border:1px dashed rgba(255,255,255,.35);display:none;pointer-events:none}
+  .screen.safe .safe-frame{display:block}
+  .subs{
+    position:absolute;left:0;right:0;bottom:7%;text-align:center;padding:0 8%;
+    font-family:var(--cond);font-weight:700;font-size:clamp(15px,2.6vw,27px);
+    color:#fff;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.8);letter-spacing:.02em;
+    pointer-events:none;line-height:1.25;
+  }
+  .subs .w{opacity:.92}
+  .subs .w.cur{color:var(--accent)}
+  .subs.hidden{display:none}
+  .subscribe-chip{
+    position:absolute;top:5%;left:4%;background:#e62117;color:#fff;font-weight:700;
+    font-size:clamp(10px,1.4vw,13px);padding:5px 12px;border-radius:5px;letter-spacing:.05em;
+    display:flex;gap:7px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.5);
+  }
+  .tc-bar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:var(--panel-2);padding:8px 12px;border-top:1px solid var(--line-soft);
+  }
+  .timecode{font-family:var(--mono);font-size:19px;font-weight:600;letter-spacing:.06em}
+  .timecode small{color:var(--faint);font-size:12px}
+  .transport{display:flex;gap:4px;margin-left:auto}
+  .transport button,.mini-toggle{
+    background:var(--panel-3);border:1px solid var(--line-soft);color:var(--text);
+    border-radius:6px;min-width:2.75rem;min-height:2.5rem;font-size:14px;padding:6px 10px;
+  }
+  .transport button:hover,.mini-toggle:hover{border-color:var(--faint)}
+  .mini-toggle{font-size:12px;font-weight:600;color:var(--muted)}
+  .mini-toggle[aria-pressed="true"]{color:var(--accent);border-color:var(--accent)}
+  .monitor-meta{display:flex;gap:8px 18px;flex-wrap:wrap;padding:9px 12px;font-size:12px;color:var(--muted)}
+  .monitor-meta .mono{font-family:var(--mono)}
+
+  /* ---------- Pipeline panel ---------- */
+  .pipe-intro{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+  .step{
+    display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:start;
+    padding:10px 2px;border-top:1px solid var(--line-soft);
+  }
+  .step:first-of-type{border-top:0}
+  .step .n{
+    width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);
+    display:grid;place-items:center;font-family:var(--mono);font-size:11.5px;color:var(--muted);
+    margin-top:1px;background:var(--bg);
+  }
+  .step.running .n{border-color:var(--accent);color:var(--accent);animation:pulse 1s infinite}
+  .step.done .n{background:var(--ok);border-color:var(--ok);color:#06280f;font-weight:700}
+  .step .t{font-weight:600;font-size:13.5px}
+  .step .d{font-size:12px;color:var(--muted);margin-top:1px}
+  .switch{display:inline-block;flex:none;margin-top:2px;line-height:0}
+  .switch input{
+    appearance:none;-webkit-appearance:none;width:44px;height:26px;margin:0;cursor:pointer;
+    border-radius:20px;background:var(--panel-3);border:1px solid var(--line);
+    position:relative;transition:background .15s;vertical-align:top;
+  }
+  .switch input::after{
+    content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background:var(--muted);transition:left .15s,background .15s;
+  }
+  .switch input:checked{background:rgba(255,210,63,.25);border-color:var(--accent)}
+  .switch input:checked::after{left:20px;background:var(--accent)}
+  .step.off .t,.step.off .d{opacity:.45}
+  .progress-wrap{margin:14px 0 4px}
+  .progress-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .progress-label .mono{font-family:var(--mono)}
+  .progress{height:9px;background:var(--bg);border:1px solid var(--line-soft);border-radius:6px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0%;background:var(--accent);transition:width .45s ease}
+  .export-box{border-top:1px solid var(--line-soft);margin-top:12px;padding-top:12px}
+  .export-box h3{font-family:var(--cond);font-size:12px;letter-spacing:.09em;text-transform:uppercase;margin:0 0 9px;color:var(--muted)}
+  .field{display:grid;gap:4px;margin-bottom:9px}
+  .field label{font-size:12px;color:var(--muted);font-weight:600}
+  .field select{
+    background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;
+    padding:7px 9px;font-family:inherit;font-size:13px;width:100%;
+  }
+
+  /* ---------- Activity log ---------- */
+  .log-body{
+    font-family:var(--mono);font-size:12px;line-height:1.75;padding:10px 12px;
+    max-height:210px;overflow:auto;background:var(--bg);border-radius:0 0 var(--radius) var(--radius);
+  }
+  .log-body .ts{color:var(--faint)}
+  .log-body .who{color:var(--teal);font-weight:600}
+  .log-body .ok{color:var(--ok)}
+  .log-body .warn{color:var(--danger)}
+
+  /* ---------- Timeline ---------- */
+  .timeline-panel{margin:0 8px 8px}
+  .tl-tools{
+    display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+    background:var(--panel-2);border-bottom:1px solid var(--line-soft);padding:6px 10px;
+  }
+  .tl-tools .tool{
+    background:none;border:1px solid transparent;color:var(--muted);border-radius:6px;
+    min-width:2.6rem;min-height:2.5rem;font-size:15px;padding:5px 8px;
+  }
+  .tl-tools .tool:hover{background:var(--panel-3);color:var(--text)}
+  .tl-tools .tool[aria-pressed="true"]{background:var(--panel-3);color:var(--accent);border-color:var(--line)}
+  .tl-tools .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+  .tl-tools label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px;margin-left:auto}
+  .tl-tools input[type="range"]{accent-color:var(--accent);min-height:2.25rem}
+  .tl-head-time{font-family:var(--mono);font-size:12.5px;color:var(--accent);font-weight:600}
+  .tl-scroll{overflow:hidden;padding:0 0 6px}
+  .ruler{
+    position:relative;height:24px;margin-left:118px;border-bottom:1px solid var(--line-soft);
+    font-family:var(--mono);font-size:10px;color:var(--faint);cursor:pointer;
+  }
+  .ruler span{position:absolute;top:5px;transform:translateX(2px)}
+  .ruler i{position:absolute;bottom:0;width:1px;height:7px;background:var(--line)}
+  .track-row{display:flex;align-items:stretch;border-bottom:1px solid var(--line-soft);min-height:46px}
+  .track-row.tall{min-height:56px}
+  .track-label{
+    width:118px;flex:none;background:var(--panel-2);border-right:1px solid var(--line-soft);
+    display:flex;align-items:center;gap:8px;padding:0 10px;font-family:var(--mono);font-size:12px;
+  }
+  .track-label .swatch{width:11px;height:11px;border-radius:3px;flex:none}
+  .track-label small{display:block;color:var(--faint);font-size:10px;font-family:var(--font)}
+  .lane{position:relative;flex:1;background:var(--bg)}
+  .clip{
+    position:absolute;top:5px;bottom:5px;border-radius:5px;padding:5px 8px;overflow:hidden;
+    font-size:11.5px;font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.22);
+    white-space:nowrap;text-overflow:ellipsis;cursor:pointer;text-align:left;
+  }
+  button.clip{font-family:inherit;line-height:1.2}
+  .clip small{display:block;font-weight:400;opacity:.85;font-size:10.5px}
+  .clip.mini{font-size:0;padding:5px 2px}
+  .clip.mini small{display:none}
+  .clip.v1{background:linear-gradient(180deg,#6d90b5,#52779f)}
+  .clip.v2{background:linear-gradient(180deg,#a184cc,#8265ad)}
+  .clip.a2{background:linear-gradient(180deg,#cfa14e,#a97e33)}
+  .clip.sel{box-shadow:0 0 0 2px var(--accent)}
+  .wave{position:absolute;inset:5px 0;display:flex;align-items:center;gap:1.5px;padding:0 4px;overflow:hidden}
+  .wave i{flex:1;background:rgba(63,178,132,.75);border-radius:1px;min-width:1px}
+  .wave-clip{position:absolute;top:5px;bottom:5px;border-radius:5px;background:rgba(46,110,80,.4);border:1px solid rgba(90,200,150,.4);overflow:hidden}
+  .marker{
+    position:absolute;top:0;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;
+    border-top:9px solid var(--accent);transform:translateX(-6px);z-index:3;
+  }
+  .marker.dolphin{border-top-color:#59c2ff}
+  .marker.cut{border-top-color:var(--danger)}
+  .playhead{
+    position:absolute;top:0;bottom:0;width:2px;background:#ff5040;z-index:5;pointer-events:none;
+    margin-left:118px;
+  }
+  .playhead::before{
+    content:"";position:absolute;top:0;left:-6px;border-left:7px solid transparent;border-right:7px solid transparent;
+    border-top:10px solid #ff5040;
+  }
+  .tl-wrap{position:relative}
+
+  /* ---------- Outputs ---------- */
+  .outputs{margin:0 8px 10px}
+  .out-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+  .out-card{background:var(--bg);border:1px solid var(--line-soft);border-radius:7px;padding:12px}
+  .out-card .kind{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--teal);text-transform:uppercase;font-weight:600}
+  .out-card h3{margin:4px 0 3px;font-size:15px;font-family:var(--cond);letter-spacing:.02em}
+  .out-card p{margin:0;font-size:12px;color:var(--muted)}
+  .out-card .row{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .drive-btn{
+    background:var(--panel-3);border:1px solid var(--line);color:var(--text);border-radius:6px;
+    font-size:12.5px;font-weight:600;padding:7px 12px;min-height:2.4rem;
+  }
+  .drive-btn:hover{border-color:var(--faint)}
+  .out-empty{padding:16px 12px;color:var(--muted);font-size:13px}
+  .out-empty b{color:var(--text)}
+
+  /* ---------- Super Muse login ---------- */
+  .sm-bar{display:flex;gap:8px;align-items:center}
+  .sm-btn{
+    background:transparent;border:1px solid var(--line);color:var(--text);
+    border-radius:7px;font-size:13.5px;font-weight:700;padding:7px 16px;min-height:2.5rem;
+  }
+  .sm-btn:hover{background:var(--panel-3)}
+  .sm-user{display:none;align-items:center;gap:9px}
+  .sm-user.on{display:flex}
+  .sm-avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+  .sm-email{font-size:13px;font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm-panel{background:var(--panel);border-bottom:1px solid var(--line)}
+  .sm-card{position:relative;max-width:480px;margin:0 auto;padding:22px 16px 26px}
+  .sm-close{
+    position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:50%;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--muted);font-size:15px;line-height:1;
+  }
+  .sm-close:hover{color:var(--text);background:var(--panel-3)}
+  .sm-brand{font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--accent);text-align:center;margin:0}
+  .sm-title{font-family:var(--cond);font-size:26px;font-weight:700;text-align:center;margin:6px 0 0}
+  .sm-sub{text-align:center;color:var(--muted);font-size:13.5px;margin:6px auto 0;max-width:320px}
+  .sm-form{margin-top:18px;display:grid;gap:14px}
+  .sm-field label{font-size:13px;font-weight:600;display:block;margin-bottom:5px}
+  .sm-field label .hint{color:var(--faint);font-weight:500}
+  .sm-field input[type="email"],.sm-field input[type="password"],.sm-field input[type="text"]{
+    width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);
+    border-radius:6px;padding:9px 11px;font-family:inherit;font-size:14px;
+  }
+  .sm-pw{position:relative}
+  .sm-pw input{padding-right:64px}
+  .sm-pw button{
+    position:absolute;right:4px;top:50%;transform:translateY(-50%);
+    background:none;border:0;color:var(--muted);font-size:12.5px;font-weight:600;padding:6px 9px;min-height:2rem;
+  }
+  .sm-pw button:hover{color:var(--text)}
+  .sm-gate{border:1px solid var(--line-soft);background:var(--panel-2);border-radius:var(--radius);padding:13px 14px;margin:0}
+  .sm-check{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:14px;font-weight:600;line-height:1.35}
+  .sm-check + .sm-check{margin-top:11px}
+  .sm-check input{width:19px;height:19px;flex:none;margin:1px 0 0;accent-color:var(--accent);cursor:pointer}
+  .sm-terms-link{background:none;border:0;padding:0;min-height:0;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+  .sm-terms{
+    margin-top:11px;max-height:176px;overflow:auto;background:var(--bg);border:1px solid var(--line-soft);
+    border-radius:6px;padding:11px 13px;font-size:12.5px;color:var(--muted);line-height:1.55;
+  }
+  .sm-terms p{margin:0 0 6px;font-weight:700;color:var(--text)}
+  .sm-terms ul{margin:0;padding-left:17px}
+  .sm-terms li{margin-top:5px}
+  .sm-gate-status{margin:11px 0 0;font-size:12.5px;font-weight:700;color:var(--faint)}
+  .sm-gate-status.ok{color:var(--ok)}
+  .sm-error{
+    margin:0;border:1px solid var(--danger);border-radius:6px;padding:10px 12px;
+    font-size:13.5px;color:var(--danger);background:var(--panel-2);
+  }
+  .sm-actions{display:flex;gap:8px}
+  .sm-submit{
+    flex:1;border:0;border-radius:7px;font-size:15px;font-weight:700;padding:11px 16px;min-height:2.75rem;
+    background:var(--accent);color:var(--accent-ink);
+  }
+  .sm-submit:disabled{background:var(--panel-3);color:var(--faint);cursor:not-allowed}
+  .sm-switch{
+    background:transparent;border:1px solid var(--line);color:var(--text);border-radius:7px;
+    font-size:15px;font-weight:700;padding:11px 18px;min-height:2.75rem;
+  }
+  .sm-switch:hover{background:var(--panel-3)}
+  .sm-note{text-align:center;color:var(--muted);font-size:12.5px;margin:0}
+
+  footer{padding:4px 16px 18px;color:var(--faint);font-size:12px;display:flex;gap:8px 20px;flex-wrap:wrap}
+  footer .mono{font-family:var(--mono)}
+
+  @media (max-width:1080px){
+    .workspace{grid-template-columns:270px minmax(0,1fr);grid-template-areas:"bin monitor" "pipe pipe" "log log"}
+  }
+  @media (max-width:720px){
+    .workspace{grid-template-columns:minmax(0,1fr);grid-template-areas:"monitor" "pipe" "bin" "log"}
+    .out-grid{grid-template-columns:1fr}
+    .brandmark{font-size:15px}
+    .run-btn{width:100%;justify-content:center;order:5}
+    .commandbar .spacer{display:none}
+    .track-label{width:74px;padding:0 7px}
+    .track-label small{display:none}
+    .ruler{margin-left:74px}
+    .playhead{margin-left:74px}
+    .timecode{font-size:16px}
+  }
+</style>
+</head>
+<body>
+
+<header class="commandbar">
+  <div class="brandmark">MUSE <em>AI PREMIERE</em></div>
+  <nav class="menubar" aria-label="Menus">
+    <button type="button" data-menu="File">File</button>
+    <button type="button" data-menu="Edit">Edit</button>
+    <button type="button" data-menu="Clip">Clip</button>
+    <button type="button" data-menu="Sequence">Sequence</button>
+    <button type="button" data-menu="Markers">Markers</button>
+    <button type="button" data-menu="Graphics">Graphics</button>
+    <button type="button" data-menu="View">View</button>
+    <button type="button" data-menu="Help">Help</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="sm-bar" id="smBar">
+    <button type="button" class="sm-btn" id="smLoginBtn" aria-expanded="false">Log in</button>
+    <button type="button" class="sm-btn" id="smSignupBtn" aria-expanded="false">Sign up</button>
+  </div>
+  <div class="sm-user" id="smUser">
+    <span class="sm-avatar" id="smAvatar" aria-hidden="true">U</span>
+    <span class="sm-email" id="smEmail"></span>
+    <button type="button" class="sm-btn" id="smLogoutBtn">Log out</button>
+  </div>
+  <div class="seq-switch" role="group" aria-label="Sequence type">
+    <button type="button" id="modeEpisode" aria-pressed="true">Episode</button>
+    <button type="button" id="modeShort" aria-pressed="false">Short</button>
+  </div>
+  <button class="run-btn" id="runBtn" type="button"><span class="tri" aria-hidden="true"></span>RUN PIPELINE</button>
+</header>
+
+<!-- ===== Super Muse login ===== -->
+<section class="sm-panel" id="smPanel" hidden aria-label="Super Muse login">
+  <div class="sm-card">
+    <button type="button" class="sm-close" id="smClose" aria-label="Close the form and go back to the buttons">✕</button>
+    <p class="sm-brand">SUPER MUSE</p>
+    <h2 class="sm-title" id="smTitle">Welcome back</h2>
+    <p class="sm-sub" id="smSub">Enter your email and password, verify you&rsquo;re 18+ and agree to the terms, and the Log in button unlocks.</p>
+    <form class="sm-form" id="smForm" novalidate>
+      <div class="sm-field">
+        <label for="smEmailIn">Email</label>
+        <input id="smEmailIn" name="email" type="email" autocomplete="email" placeholder="you@example.com" />
+      </div>
+      <div class="sm-field">
+        <label for="smPwIn">Password <span class="hint" id="smPwHint"></span></label>
+        <div class="sm-pw">
+          <input id="smPwIn" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" />
+          <button type="button" id="smPwToggle" aria-label="Show password">Show</button>
+        </div>
+      </div>
+      <fieldset class="sm-gate">
+        <legend style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Age and terms verification</legend>
+        <label class="sm-check" for="smAge">
+          <input id="smAge" type="checkbox" />
+          <span>I confirm I am 18 years or older.</span>
+        </label>
+        <label class="sm-check" for="smTerms">
+          <input id="smTerms" type="checkbox" />
+          <span>I agree to the <button type="button" class="sm-terms-link" id="smTermsLink" aria-expanded="false">Terms &amp; Conditions</button></span>
+        </label>
+        <div class="sm-terms" id="smTermsBox" hidden>
+          <p>Terms &amp; Conditions</p>
+          <ul>
+            <li>You must be 18 years or older to create an account or log in.</li>
+            <li>One account per person. Keep your password private. You are responsible for activity on your account.</li>
+            <li>Do not use this login to access anyone else&rsquo;s account or data.</li>
+            <li>These terms can change; continuing to log in means you accept the current version.</li>
+          </ul>
+        </div>
+        <p class="sm-gate-status" id="smGateStatus" aria-live="polite">Check both boxes to unlock the Log in button.</p>
+      </fieldset>
+      <p class="sm-error" id="smError" role="alert" hidden></p>
+      <div class="sm-actions">
+        <button type="submit" class="sm-submit" id="smSubmit" disabled>Log in</button>
+        <button type="button" class="sm-switch" id="smSwitch">Sign up</button>
+      </div>
+      <p class="sm-note" id="smNote">No account yet? Tap Sign up to open the sign up form.</p>
+    </form>
+  </div>
+</section>
+
+<div class="statusstrip" role="status">
+  <span>Project: <b>One-off episode</b></span>
+  <span>Source limit: <span class="mono"><b>00:30:00</b></span></span>
+  <span>Source: <b id="srcName">No video loaded</b></span>
+  <span><span class="dot" id="museDot"></span>Muse: <b id="museState">Idle, waiting for a video</b></span>
+</div>
+
+<main>
+  <div class="workspace">
+
+    <!-- ===== Media bin ===== -->
+    <section class="panel bin-panel" aria-labelledby="binH">
+      <div class="panel-head"><h2 id="binH">Project</h2><span class="tab on">Media Bin</span><span class="tab">Libraries</span></div>
+      <div class="panel-body">
+        <div class="dropzone" id="dropzone">
+          <svg width="40" height="30" viewBox="0 0 40 30" aria-hidden="true"><rect x="1" y="4" width="38" height="24" rx="3" fill="none" stroke="#6f707e" stroke-width="2"/><path d="M6 4v24M34 4v24M1 12h5M1 20h5M34 12h5M34 20h5" stroke="#6f707e" stroke-width="2"/><path d="M20 10v9M15.5 14.5 20 10l4.5 4.5" fill="none" stroke="#ffd23f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div class="big">Drop a video here</div>
+          <p>One recording, one click. Muse handles<br />every edit in the background.</p>
+          <span class="limit">MAX 30:00 · ONE-OFF EPISODE</span>
+          <br />
+          <button class="upload-btn" id="browseBtn" type="button">Browse files…</button>
+        </div>
+
+        <ul class="media-list" id="mediaList">
+          <li class="media-item" id="sampleItem">
+            <div class="thumb" aria-hidden="true"></div>
+            <div>
+              <div class="name">No media yet</div>
+              <div class="meta">bin is empty</div>
+              <span class="badge idle">Waiting</span>
+            </div>
+          </li>
+        </ul>
+
+        <div class="specs">
+          <dl>
+            <dt>Duration</dt><dd id="specDur">—</dd>
+            <dt>Resolution</dt><dd id="specRes">—</dd>
+            <dt>Frame rate</dt><dd id="specFps">—</dd>
+            <dt>Audio</dt><dd id="specAud">—</dd>
+            <dt>Size</dt><dd id="specSize">—</dd>
+          </dl>
+        </div>
+        <p class="bin-note">Finished pieces come back fully edited and land in Google Drive, ready to upload. Nothing in this panel edits the file itself. Every action is a job Muse runs in the background.</p>
+      </div>
+    </section>
+
+    <!-- ===== Program monitor ===== -->
+    <section class="panel monitor-panel" aria-labelledby="monH">
+      <div class="panel-head"><h2 id="monH">Program Monitor</h2><span class="tab on">Episode_01</span></div>
+      <div class="monitor-wrap">
+        <div class="screen" id="screen">
+          <div class="scene" id="sceneArt" aria-hidden="true">
+            <svg viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice">
+              <rect width="640" height="360" fill="#101623"/>
+              <rect width="640" height="230" fill="#16233a"/>
+              <circle cx="540" cy="52" r="22" fill="#e8ecf4"/>
+              <circle cx="531" cy="46" r="4" fill="#c6ccd9"/><circle cx="550" cy="60" r="3" fill="#c6ccd9"/>
+              <g fill="#0b1220">
+                <rect x="20" y="120" width="70" height="150"/><rect x="105" y="90" width="56" height="180"/>
+                <rect x="176" y="140" width="80" height="130"/><rect x="470" y="110" width="64" height="160"/>
+                <rect x="548" y="150" width="72" height="120"/>
+              </g>
+              <g fill="#ffd23f" opacity=".85">
+                <rect x="34" y="138" width="9" height="12"/><rect x="56" y="168" width="9" height="12"/>
+                <rect x="118" y="112" width="8" height="11"/><rect x="136" y="150" width="8" height="11"/>
+                <rect x="196" y="162" width="10" height="12"/><rect x="486" y="132" width="8" height="11"/>
+                <rect x="566" y="172" width="9" height="12"/>
+              </g>
+              <rect x="300" y="96" width="86" height="30" rx="3" fill="#0e2a33" stroke="#59c2ff" stroke-width="1.5"/>
+              <text x="343" y="117" text-anchor="middle" font-family="monospace" font-size="15" fill="#59c2ff">STUDIO</text>
+              <rect y="270" width="640" height="90" fill="#0a0d13"/>
+              <rect y="270" width="640" height="4" fill="#232a38"/>
+              <g stroke="#2c3547" stroke-width="3"><path d="M0 316h640" stroke-dasharray="46 30"/></g>
+              <path d="M120 306 L268 292 L392 292 L470 306 L458 322 L140 322 Z" fill="#b3202a"/>
+              <path d="M262 292 L286 272 L368 272 L392 292 Z" fill="#7d8899"/>
+              <circle cx="196" cy="322" r="13" fill="#14161c" stroke="#454c5c" stroke-width="3"/>
+              <circle cx="404" cy="322" r="13" fill="#14161c" stroke="#454c5c" stroke-width="3"/>
+              <rect x="452" y="300" width="16" height="6" rx="3" fill="#ffe9a8"/>
+            </svg>
+          </div>
+          <video id="preview" playsinline preload="metadata" style="display:none"></video>
+          <div class="subscribe-chip" id="subChip"><span aria-hidden="true">▶</span> SUBSCRIBE</div>
+          <div class="safe-frame" aria-hidden="true"></div>
+          <div class="subs" id="subs" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="tc-bar">
+        <div class="timecode"><span id="tc">00:00:00:00</span> <small>/ <span id="tcTotal">00:10:00:00</span></small></div>
+        <div class="transport">
+          <button type="button" id="rewBtn" aria-label="Back to start">⏮</button>
+          <button type="button" id="playBtn" aria-label="Play or pause preview">▶</button>
+          <button type="button" id="fwdBtn" aria-label="Jump to end">⏭</button>
+        </div>
+        <button class="mini-toggle" id="subToggle" type="button" aria-pressed="true">CC Subtitles</button>
+        <button class="mini-toggle" id="safeToggle" type="button" aria-pressed="false">Safe margins</button>
+      </div>
+      <div class="monitor-meta">
+        <span>Sequence: <b>Episode_01</b></span>
+        <span class="mono">1920 × 1080 · 29.97 fps</span>
+        <span>Preview renders nothing locally. Playback position drives the timeline playhead.</span>
+      </div>
+    </section>
+
+    <!-- ===== Pipeline ===== -->
+    <section class="panel pipe-panel" aria-labelledby="pipeH">
+      <div class="panel-head"><h2 id="pipeH">AI Pipeline</h2><span class="tab on">Workflow 1 + 2</span></div>
+      <div class="panel-body">
+        <p class="pipe-intro">The full YouTube drill, pre-built. Leave it all on and press <b>Run Pipeline</b>, or flip a step off and Muse skips just that step.</p>
+        <div id="steps"></div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span id="progText">Pipeline idle</span><span class="mono" id="progPct">0%</span></div>
+          <div class="progress"><i id="progBar"></i></div>
+        </div>
+        <div class="export-box">
+          <h3>Export</h3>
+          <div class="field">
+            <label for="destSel">Destination</label>
+            <select id="destSel">
+              <option>Google Drive · Finished Episodes</option>
+              <option>Google Drive · Shorts</option>
+              <option>Google Drive · Finished Episodes + Shorts</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fmtSel">Format</label>
+            <select id="fmtSel">
+              <option>1080p · H.264 · YouTube ready</option>
+              <option>4K · H.264 · YouTube ready</option>
+              <option>1080p vertical · Shorts (9:16)</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="nameIn">Episode name</label>
+            <input id="nameIn" type="text" value="Episode_01" style="background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-family:inherit;font-size:13px;width:100%" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Activity log ===== -->
+    <section class="panel log-panel" aria-labelledby="logH">
+      <div class="panel-head"><h2 id="logH">Muse Activity</h2><span class="tab on">Background Jobs</span></div>
+      <div class="log-body" id="log" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <!-- ===== Timeline ===== -->
+  <section class="panel timeline-panel" aria-labelledby="tlH">
+    <div class="panel-head"><h2 id="tlH">Timeline</h2><span class="tab on">Episode_01</span><span class="tab">Audio Meters</span><span style="margin-left:auto" class="tl-head-time" id="tlTc">00:00:00:00</span></div>
+    <div class="tl-tools" role="toolbar" aria-label="Timeline tools">
+      <button class="tool" type="button" data-tool="Selection tool" aria-pressed="true" title="Selection tool">➤</button>
+      <button class="tool" type="button" data-tool="Razor tool" aria-pressed="false" title="Razor tool">🪒</button>
+      <button class="tool" type="button" data-tool="Slip tool" aria-pressed="false" title="Slip tool">⇆</button>
+      <button class="tool" type="button" data-tool="Pen tool" aria-pressed="false" title="Pen tool">✒</button>
+      <button class="tool" type="button" data-tool="Hand tool" aria-pressed="false" title="Hand tool">✋</button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="tool" type="button" id="snapBtn" aria-pressed="true" title="Snapping">🧲</button>
+      <button class="tool" type="button" id="markBtn" title="Add marker">⚑</button>
+      <label>Zoom <input type="range" id="zoom" min="60" max="160" value="100" aria-label="Timeline zoom" /></label>
+    </div>
+    <div class="tl-wrap" id="tlWrap">
+      <div class="tl-scroll" id="tlScroll">
+        <div class="ruler" id="ruler"></div>
+        <div class="track-row">
+          <div class="track-label"><span class="swatch" style="background:#8a6fb8"></span><span>V2<small>Overlays</small></span></div>
+          <div class="lane" id="laneV2"></div>
+        </div>
+        <div class="track-row tall">
+          <div class="track-label"><span class="swatch" style="background:#5b7fa6"></span><span>V1<small>Main video</small></span></div>
+          <div class="lane" id="laneV1"></div>
+        </div>
+        <div class="track-row tall">
+          <div class="track-label"><span class="swatch" style="background:#3d9970"></span><span>A1<small>Voice</small></span></div>
+          <div class="lane" id="laneA1"></div>
+        </div>
+        <div class="track-row">
+          <div class="track-label"><span class="swatch" style="background:#b8873a"></span><span>A2<small>Whoosh · FX</small></span></div>
+          <div class="lane" id="laneA2"></div>
+        </div>
+      </div>
+      <div class="playhead" id="playhead" style="left:0"></div>
+    </div>
+  </section>
+
+  <!-- ===== Outputs ===== -->
+  <section class="panel outputs" aria-labelledby="outH">
+    <div class="panel-head"><h2 id="outH">Finished Pieces</h2><span class="tab on">Deliverables</span></div>
+    <div id="outBody">
+      <p class="out-empty"><b>Nothing finished yet.</b> Run the pipeline and the edited episode, its Shorts, and the caption file land here and in Drive, ready to upload.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Muse AI Premiere · v1</span>
+  <span>One-off episodes only · <span class="mono">30:00</span> max per source</span>
+  <span>Every cut, censor, caption and card is a background job for Muse.</span>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------- State ---------- */
+  var TOTAL = 600;              // demo sequence length: 10:00 in seconds
+  var pos = 0;                  // playhead position in seconds
+  var playing = false;
+  var rafId = null, lastTs = null;
+  var hasVideo = false;
+  var videoDur = 0;
+  var running = false;
+  var mode = "episode";         // or "short"
+
+  /* ---------- Pipeline steps ---------- */
+  var STEPS = [
+    { id:"silence", t:"Remove silence & noise", d:"Dead air and non-word sounds are cut out, never left in. Tightens the whole episode.", on:true },
+    { id:"split",   t:"Find the natural breaks", d:"Splits the recording into 5–10 minute episodes, one topic per video.", on:true },
+    { id:"badEp",   t:"Bad words → dolphin censor", d:"Episodes: profanity is swapped for the SpongeBob dolphin censor.", on:true, epOnly:true },
+    { id:"badShort",t:"Bad words → clean cut", d:"Shorts: profanity is cut out entirely, no censor sound.", on:true, shortOnly:true },
+    { id:"subs",    t:"Pop-up subtitles", d:"Bottom captions, word by word, with the current word lit yellow.", on:true },
+    { id:"whoosh",  t:"Whoosh intro & outro", d:"Fast Whoosh open and close, subscribe overlay on at the start.", on:true },
+    { id:"endcard", t:"End card + Muse AI Social ad", d:"Loud stereo TTS card, then the Muse AI Social ad to close it out.", on:true }
+  ];
+  var stepsEl = $("steps");
+  STEPS.forEach(function(s, i){
+    var row = document.createElement("div");
+    row.className = "step"; row.id = "step-" + s.id;
+    row.innerHTML = '<div class="n">' + (i+1) + '</div>' +
+      '<div><div class="t"></div><div class="d"></div></div>' +
+      '<label class="switch"><input type="checkbox" ' + (s.on ? "checked" : "") + ' aria-label="Toggle step: ' + s.t + '"></label>';
+    row.querySelector(".t").textContent = s.t;
+    row.querySelector(".d").textContent = s.d;
+    var input = row.querySelector("input");
+    input.addEventListener("change", function(){
+      s.on = input.checked;
+      row.classList.toggle("off", !s.on);
+      log("Muse", "Step " + (s.on ? "enabled" : "skipped") + ": " + s.t);
+      refreshStepVisibility();
+    });
+    stepsEl.appendChild(row);
+  });
+  function refreshStepVisibility(){
+    var n = 0;
+    STEPS.forEach(function(s){
+      var row = $("step-" + s.id);
+      if (!row) return;
+      var show = true;
+      if (s.epOnly && mode !== "episode") show = false;
+      if (s.shortOnly && mode !== "short") show = false;
+      row.style.display = show ? "" : "none";
+      if (show){ n++; row.querySelector(".n").textContent = n; }
+    });
+  }
+
+  /* ---------- Log ---------- */
+  var logEl = $("log");
+  function stamp(){
+    var d = new Date();
+    function p(n){ return (n<10?"0":"")+n; }
+    return p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  function log(who, msg, cls){
+    var line = document.createElement("div");
+    var html = '<span class="ts">' + stamp() + '</span> <span class="who">' + who + '</span> ';
+    line.innerHTML = html;
+    var span = document.createElement("span");
+    if (cls) span.className = cls;
+    span.textContent = msg;
+    line.appendChild(span);
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+  log("Muse", "Workspace open. Upload a video (30:00 max) and press Run Pipeline.");
+  log("Muse", "Demo sequence loaded on the timeline so you can see the layout: intro, three topics, end card.");
+
+  /* ---------- Timecode ---------- */
+  function tc(sec){
+    sec = Math.max(0, Math.floor(sec));
+    var f = Math.floor((sec % 1) * 29.97);
+    var s = sec % 60, m = Math.floor(sec/60) % 60, h = Math.floor(sec/3600);
+    function p(n){ return (n<10?"0":"")+n; }
+    return p(h) + ":" + p(m) + ":" + p(s) + ":" + p(f);
+  }
+  function fmtDur(sec){
+    var m = Math.floor(sec/60), s = Math.round(sec%60);
+    return m + ":" + (s<10?"0":"") + s;
+  }
+
+  /* ---------- Timeline build ---------- */
+  var CLIPS_V2 = [
+    { l:0,  w:9,  cls:"v2", name:"Subscribe overlay", sub:"start" },
+    { l:88, w:12, cls:"v2", name:"End card + Ad", sub:"Muse AI Social" }
+  ];
+  var CLIPS_V1 = [
+    { l:0,  w:4,  cls:"v1", name:"Whoosh IN", sub:"intro" },
+    { l:4,  w:30, cls:"v1", name:"Topic 1", sub:"main take" },
+    { l:35, w:27, cls:"v1", name:"Topic 2", sub:"main take" },
+    { l:63, w:24, cls:"v1", name:"Topic 3", sub:"main take" },
+    { l:88, w:8,  cls:"v1", name:"Whoosh OUT", sub:"outro" },
+    { l:96, w:4,  cls:"v1", name:"Ad", sub:"Muse AI Social" }
+  ];
+  var CLIPS_A2 = [
+    { l:0,  w:4,  cls:"a2", name:"Whoosh", sub:"" },
+    { l:88, w:8,  cls:"a2", name:"Whoosh", sub:"" },
+    { l:96, w:4,  cls:"a2", name:"TTS card · stereo", sub:"loud" }
+  ];
+  function fillLane(el, clips){
+    el.innerHTML = "";
+    clips.forEach(function(c){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "clip " + c.cls + (c.w <= 5 ? " mini" : "");
+      b.setAttribute("aria-label", c.name + (c.sub ? " " + c.sub : ""));
+      b.title = c.name + (c.sub ? " · " + c.sub : "");
+      b.style.left = c.l + "%"; b.style.width = c.w + "%";
+      b.innerHTML = "";
+      b.appendChild(document.createTextNode(c.name));
+      if (c.sub){ var sm = document.createElement("small"); sm.textContent = c.sub; b.appendChild(sm); }
+      b.addEventListener("click", function(){
+        document.querySelectorAll(".clip.sel").forEach(function(x){ x.classList.remove("sel"); });
+        b.classList.add("sel");
+        seek(TOTAL * c.l / 100);
+        log("Muse", "Clip selected: " + c.name + ". Any trim or move here is queued as a background job, not edited locally.");
+      });
+      el.appendChild(b);
+    });
+  }
+  fillLane($("laneV2"), CLIPS_V2);
+  fillLane($("laneV1"), CLIPS_V1);
+  fillLane($("laneA2"), CLIPS_A2);
+
+  // Voice waveform (deterministic bars) + silence / dolphin / cut markers
+  (function buildWave(){
+    var lane = $("laneA1");
+    var wc = document.createElement("div");
+    wc.className = "wave-clip"; wc.style.left = "0%"; wc.style.width = "100%";
+    var wave = document.createElement("div"); wave.className = "wave";
+    var seed = 7;
+    for (var i = 0; i < 180; i++){
+      seed = (seed * 16807) % 2147483647;
+      var h = 18 + (seed % 70);
+      if (i % 37 === 18) h = 6;               // silence pockets
+      var bar = document.createElement("i");
+      bar.style.height = h + "%";
+      wave.appendChild(bar);
+    }
+    wc.appendChild(wave);
+    lane.appendChild(wc);
+    // markers row lives on V1 lane
+    var v1 = $("laneV1");
+    [ {p:12.5,k:"cut"},{p:34.4,k:"cut"},{p:62.2,k:"cut"},{p:87.1,k:"cut"},
+      {p:22,k:"dolphin"},{p:51,k:"dolphin"},{p:74,k:"dolphin"} ].forEach(function(m){
+      var mk = document.createElement("span");
+      mk.className = "marker " + m.k;
+      mk.style.left = m.p + "%";
+      mk.title = m.k === "cut" ? "Silence cut" : "Dolphin censor";
+      v1.appendChild(mk);
+    });
+  })();
+
+  // Ruler ticks every 60s
+  (function buildRuler(){
+    var r = $("ruler");
+    for (var s = 0; s <= TOTAL; s += 60){
+      var pct = s / TOTAL * 100;
+      var tick = document.createElement("i"); tick.style.left = pct + "%"; r.appendChild(tick);
+      var lab = document.createElement("span"); lab.style.left = pct + "%";
+      if (s >= TOTAL) lab.style.transform = "translateX(-100%)";
+      lab.textContent = tc(s).slice(0,5); r.appendChild(lab);
+    }
+    r.addEventListener("click", function(e){
+      var rect = r.getBoundingClientRect();
+      var pct = (e.clientX - rect.left) / rect.width;
+      seek(pct * TOTAL);
+    });
+  })();
+
+  /* ---------- Playhead / playback ---------- */
+  var playhead = $("playhead"), tlWrap = $("tlWrap");
+  function renderPlayhead(){
+    var lanes = document.querySelector(".lane");
+    if (!lanes) return;
+    var laneW = lanes.getBoundingClientRect().width;
+    var labelW = window.innerWidth <= 720 ? 74 : 118;
+    playhead.style.left = (pos / TOTAL * laneW) + "px";
+    playhead.style.marginLeft = labelW + "px";
+    $("tc").textContent = tc(pos);
+    $("tlTc").textContent = tc(pos);
+    updateSubs();
+  }
+  function seek(sec){
+    pos = Math.min(TOTAL, Math.max(0, sec));
+    var v = $("preview");
+    if (hasVideo && videoDur > 0){ try { v.currentTime = pos / TOTAL * videoDur; } catch(e){} }
+    renderPlayhead();
+  }
+  var SUB_LINES = [
+    "so today we are breaking down",
+    "exactly how this edit gets made",
+    "every pause gets cut out clean",
+    "and the captions pop word by word",
+    "with the current word lit up yellow",
+    "just like you are seeing right now"
+  ];
+  var subIdx = 0;
+  function updateSubs(){
+    var el = $("subs");
+    var line = SUB_LINES[Math.floor(pos / 4) % SUB_LINES.length];
+    var words = line.split(" ");
+    var cur = Math.floor((pos % 4) / 4 * words.length);
+    el.innerHTML = words.map(function(w, i){
+      return '<span class="w' + (i === cur ? " cur" : "") + '">' + w + "</span>";
+    }).join(" ");
+    // subscribe chip only near the start
+    $("subChip").style.display = pos < 30 ? "flex" : "none";
+  }
+  function tickPlayback(ts){
+    if (!playing) return;
+    if (lastTs == null) lastTs = ts;
+    var dt = (ts - lastTs) / 1000; lastTs = ts;
+    pos += dt;
+    if (pos >= TOTAL){ pos = TOTAL; pause(); }
+    var v = $("preview");
+    if (hasVideo && !v.paused && videoDur > 0){ pos = v.currentTime / videoDur * TOTAL; }
+    renderPlayhead();
+    rafId = requestAnimationFrame(tickPlayback);
+  }
+  function play(){
+    if (playing) return;
+    playing = true; lastTs = null;
+    $("playBtn").textContent = "⏸";
+    var v = $("preview");
+    if (hasVideo){ v.play().catch(function(){}); }
+    rafId = requestAnimationFrame(tickPlayback);
+    log("Muse", "Preview playing. This is a preview only, the real edit happens in the background.");
+  }
+  function pause(){
+    playing = false;
+    $("playBtn").textContent = "▶";
+    var v = $("preview");
+    if (hasVideo){ v.pause(); }
+    if (rafId) cancelAnimationFrame(rafId);
+  }
+  $("playBtn").addEventListener("click", function(){ playing ? pause() : play(); });
+  $("rewBtn").addEventListener("click", function(){ seek(0); });
+  $("fwdBtn").addEventListener("click", function(){ seek(TOTAL); });
+  $("preview").addEventListener("timeupdate", function(){
+    if (hasVideo && videoDur > 0 && playing) renderPlayhead();
+  });
+  window.addEventListener("resize", renderPlayhead);
+
+  /* ---------- Monitor toggles ---------- */
+  $("subToggle").addEventListener("click", function(){
+    var on = this.getAttribute("aria-pressed") !== "true";
+    this.setAttribute("aria-pressed", on);
+    $("subs").classList.toggle("hidden", !on);
+  });
+  $("safeToggle").addEventListener("click", function(){
+    var on = this.getAttribute("aria-pressed") !== "true";
+    this.setAttribute("aria-pressed", on);
+    $("screen").classList.toggle("safe", on);
+  });
+
+  /* ---------- Tools / menus: every action is a Muse job ---------- */
+  document.querySelectorAll(".tl-tools .tool[data-tool]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".tl-tools .tool[data-tool]").forEach(function(b){ b.setAttribute("aria-pressed","false"); });
+      btn.setAttribute("aria-pressed","true");
+      log("Muse", btn.getAttribute("data-tool") + " armed. Using it on the timeline sends the edit to Muse as a background job.");
+    });
+  });
+  $("snapBtn").addEventListener("click", function(){
+    var on = this.getAttribute("aria-pressed") !== "true";
+    this.setAttribute("aria-pressed", on);
+  });
+  $("markBtn").addEventListener("click", function(){
+    log("Muse", "Marker dropped at " + tc(pos) + ". Muse will check that spot first on the next run.");
+  });
+  $("zoom").addEventListener("input", function(){
+    var z = this.value / 100;
+    $("tlScroll").style.fontSize = (13 * z) + "px";
+  });
+  document.querySelectorAll(".menubar button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      log("Muse", btn.getAttribute("data-menu") + " menu: in this shell, menu actions are requests. Muse carries them out in the background.");
+    });
+  });
+
+  /* ---------- Mode switch ---------- */
+  function setMode(m){
+    mode = m;
+    $("modeEpisode").setAttribute("aria-pressed", m === "episode");
+    $("modeShort").setAttribute("aria-pressed", m === "short");
+    $("fmtSel").value = m === "short" ? "1080p vertical · Shorts (9:16)" : "1080p · H.264 · YouTube ready";
+    $("destSel").value = m === "short" ? "Google Drive · Shorts" : "Google Drive · Finished Episodes";
+    refreshStepVisibility();
+    log("Muse", "Sequence type: " + (m === "short" ? "Short. Bad words get cut clean, vertical export." : "Episode. Bad words get the dolphin censor."));
+  }
+  $("modeEpisode").addEventListener("click", function(){ setMode("episode"); });
+  $("modeShort").addEventListener("click", function(){ setMode("short"); });
+  refreshStepVisibility();
+
+  /* ---------- Upload ---------- */
+  var dz = $("dropzone");
+  $("browseBtn").addEventListener("click", function(){
+    var fi = document.createElement("input");
+    fi.type = "file"; fi.accept = "video/*";
+    fi.setAttribute("aria-label", "Choose a video file");
+    fi.addEventListener("change", function(){ if (fi.files && fi.files[0]) loadFile(fi.files[0]); });
+    fi.click();
+  });
+  dz.addEventListener("dragover", function(e){ e.preventDefault(); dz.classList.add("drag"); });
+  dz.addEventListener("dragleave", function(){ dz.classList.remove("drag"); });
+  dz.addEventListener("drop", function(e){
+    e.preventDefault(); dz.classList.remove("drag");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]);
+  });
+
+  function loadFile(file){
+    var url = URL.createObjectURL(file);
+    var v = $("preview");
+    v.src = url;
+    v.addEventListener("loadedmetadata", function onMeta(){
+      v.removeEventListener("loadedmetadata", onMeta);
+      videoDur = v.duration || 0;
+      hasVideo = true;
+      var over = videoDur > 1800;
+      $("sceneArt").style.display = "none";
+      v.style.display = "block";
+      $("srcName").textContent = file.name;
+      $("specDur").textContent = tc(videoDur) + (over ? "  OVER LIMIT" : "");
+      $("specRes").textContent = (v.videoWidth || "—") + " × " + (v.videoHeight || "—");
+      $("specAud").textContent = "embedded track";
+      $("specSize").textContent = (file.size/1048576).toFixed(1) + " MB";
+      $("tcTotal").textContent = tc(videoDur);
+      var item = $("sampleItem");
+      item.classList.add("sel");
+      item.querySelector(".name").textContent = file.name;
+      item.querySelector(".meta").textContent = fmtDur(videoDur) + " · " + (v.videoWidth||"?") + "×" + (v.videoHeight||"?");
+      var badge = item.querySelector(".badge");
+      if (over){
+        badge.textContent = "Over 30:00 limit"; badge.className = "badge over";
+        $("runBtn").disabled = true;
+        $("museState").textContent = "Blocked: source is over the 30-minute limit";
+        log("Muse", "That video is " + fmtDur(videoDur) + ", over the 30:00 limit for v1. Split it or trim it and drop it in again.", "warn");
+      } else {
+        badge.textContent = "Ready"; badge.className = "badge ready";
+        $("runBtn").disabled = false;
+        $("museState").textContent = "Ready. One click runs the whole pipeline";
+        log("Muse", "Loaded " + file.name + " (" + fmtDur(videoDur) + "). Inside the limit. Press Run Pipeline when ready.", "ok");
+      }
+      seek(0);
+    });
+  }
+
+  /* ---------- Run pipeline (simulated background job) ---------- */
+  var runBtn = $("runBtn");
+  runBtn.addEventListener("click", function(){
+    if (running) return;
+    var active = STEPS.filter(function(s){
+      if (!s.on) return false;
+      if (s.epOnly && mode !== "episode") return false;
+      if (s.shortOnly && mode !== "short") return false;
+      return true;
+    });
+    if (!active.length){ log("Muse", "Every step is switched off. Turn at least one step on first.", "warn"); return; }
+    running = true;
+    runBtn.disabled = true;
+    $("museDot").className = "dot working";
+    $("museState").textContent = "Working in the background…";
+    $("outBody").innerHTML = '<p class="out-empty"><b>Muse is editing…</b> Finished pieces appear here as each one completes.</p>';
+    log("Muse", "Pipeline started: " + active.length + " steps, " + (hasVideo ? $("srcName").textContent : "demo sequence") + ". Sit back, this runs in the background.");
+    var done = 0;
+    var totalMs = REDUCED ? 500 : 5200;
+    var per = totalMs / active.length;
+    active.forEach(function(s){ var r = $("step-" + s.id); r.classList.remove("done"); });
+
+    function next(i){
+      if (i > 0){
+        var prev = active[i-1];
+        $("step-" + prev.id).classList.remove("running");
+        $("step-" + prev.id).classList.add("done");
+        done++;
+        var pct = Math.round(done / active.length * 100);
+        $("progBar").style.width = pct + "%";
+        $("progPct").textContent = pct + "%";
+        log("Muse", "Done: " + prev.t, "ok");
+      }
+      if (i >= active.length){ finish(); return; }
+      var s = active[i];
+      $("step-" + s.id).classList.add("running");
+      $("progText").textContent = "Running: " + s.t;
+      log("Muse", "Working on: " + s.t + "…");
+      setTimeout(function(){ next(i+1); }, per);
+    }
+    function finish(){
+      running = false;
+      runBtn.disabled = false;
+      $("museDot").className = "dot done";
+      $("museState").textContent = "Finished. Pieces are in Drive, ready to upload";
+      $("progText").textContent = "Pipeline complete";
+      log("Muse", "All steps complete. Finished pieces delivered to Google Drive, 100% edited, ready for you to upload.", "ok");
+      renderOutputs();
+    }
+    next(0);
+  });
+
+  function renderOutputs(){
+    var name = ($("nameIn").value || "Episode_01").replace(/\s+/g, "_");
+    var cards;
+    if (mode === "short"){
+      cards = [
+        { kind:"Short", title:name + " · Short 01", meta:"0:47 · vertical 9:16 · bad words cut clean · pop-up subtitles" },
+        { kind:"Short", title:name + " · Short 02", meta:"0:58 · vertical 9:16 · bad words cut clean · pop-up subtitles" },
+        { kind:"Captions", title:name + " · subtitles.srt", meta:"Word-timed captions, current-word highlight baked into the video" }
+      ];
+    } else {
+      cards = [
+        { kind:"Episode", title:name + " · Part 1", meta:"8:24 · silence cut · dolphin censor · Whoosh in/out · end card + ad" },
+        { kind:"Episode", title:name + " · Part 2", meta:"7:51 · silence cut · dolphin censor · Whoosh in/out · end card + ad" },
+        { kind:"Episode", title:name + " · Part 3", meta:"6:38 · silence cut · dolphin censor · Whoosh in/out · end card + ad" }
+      ];
+    }
+    var wrap = document.createElement("div");
+    wrap.className = "out-grid";
+    cards.forEach(function(c){
+      var card = document.createElement("div");
+      card.className = "out-card";
+      var k = document.createElement("div"); k.className = "kind"; k.textContent = c.kind;
+      var h = document.createElement("h3"); h.textContent = c.title;
+      var p = document.createElement("p"); p.textContent = c.meta;
+      var row = document.createElement("div"); row.className = "row";
+      var badge = document.createElement("span"); badge.className = "badge ready"; badge.textContent = "In Drive · Ready";
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "drive-btn"; btn.textContent = "Open in Drive";
+      btn.addEventListener("click", function(){
+        log("Muse", "Opening " + c.title + " in Google Drive once the back end is connected. This HTML pass is the shell you asked to see first.");
+      });
+      row.appendChild(badge); row.appendChild(btn);
+      card.appendChild(k); card.appendChild(h); card.appendChild(p); card.appendChild(row);
+      wrap.appendChild(card);
+    });
+    $("outBody").innerHTML = "";
+    $("outBody").appendChild(wrap);
+  }
+
+  /* ---------- Init ---------- */
+  $("tcTotal").textContent = tc(TOTAL);
+  seek(0);
+  renderPlayhead();
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var panel = $("smPanel"), bar = $("smBar"), userBox = $("smUser");
+  var loginBtn = $("smLoginBtn"), signupBtn = $("smSignupBtn"), logoutBtn = $("smLogoutBtn");
+  var title = $("smTitle"), sub = $("smSub"), form = $("smForm");
+  var emailIn = $("smEmailIn"), pwIn = $("smPwIn"), pwToggle = $("smPwToggle"), pwHint = $("smPwHint");
+  var ageBox = $("smAge"), termsBox = $("smTerms"), termsLink = $("smTermsLink"), termsPanel = $("smTermsBox");
+  var gateStatus = $("smGateStatus"), errorBox = $("smError");
+  var submitBtn = $("smSubmit"), switchBtn = $("smSwitch"), note = $("smNote");
+  var mode = "login";
+
+  function verified(){ return ageBox.checked && termsBox.checked; }
+  function submitLabel(){ return mode === "signup" ? "Create account" : "Log in"; }
+
+  function refreshGate(){
+    var ok = verified();
+    submitBtn.disabled = !ok;
+    gateStatus.textContent = ok
+      ? "Verified. The " + submitLabel() + " button is unlocked."
+      : "Check both boxes to unlock the " + submitLabel() + " button.";
+    gateStatus.classList.toggle("ok", ok);
+  }
+  function showError(msg){
+    if (msg){ errorBox.textContent = msg; errorBox.hidden = false; }
+    else { errorBox.textContent = ""; errorBox.hidden = true; }
+  }
+  function applyMode(){
+    title.textContent = mode === "login" ? "Welcome back" : "Create your account";
+    sub.textContent = mode === "login"
+      ? "Enter your email and password, verify you\u2019re 18+ and agree to the terms, and the Log in button unlocks."
+      : "Pick an email and a password with 8 or more characters, then verify you\u2019re 18+ and agree to the terms to unlock Create account.";
+    pwHint.textContent = mode === "signup" ? "\u00B7 8+ characters" : "";
+    pwIn.setAttribute("autocomplete", mode === "signup" ? "new-password" : "current-password");
+    submitBtn.textContent = submitLabel();
+    switchBtn.textContent = mode === "login" ? "Sign up" : "Log in";
+    note.textContent = mode === "login"
+      ? "No account yet? Tap Sign up to open the sign up form."
+      : "Already have an account? Tap Log in to go back.";
+    refreshGate();
+  }
+  function openForm(m){
+    mode = m;
+    panel.hidden = false;
+    loginBtn.setAttribute("aria-expanded", m === "login" ? "true" : "false");
+    signupBtn.setAttribute("aria-expanded", m === "signup" ? "true" : "false");
+    showError("");
+    applyMode();
+    emailIn.focus();
+  }
+  function closeForm(){
+    panel.hidden = true;
+    loginBtn.setAttribute("aria-expanded", "false");
+    signupBtn.setAttribute("aria-expanded", "false");
+    showError("");
+  }
+  function resetGate(){
+    ageBox.checked = false;
+    termsBox.checked = false;
+    termsPanel.hidden = true;
+    termsLink.setAttribute("aria-expanded", "false");
+    refreshGate();
+  }
+
+  loginBtn.addEventListener("click", function(){ openForm("login"); });
+  signupBtn.addEventListener("click", function(){ openForm("signup"); });
+  $("smClose").addEventListener("click", closeForm);
+  switchBtn.addEventListener("click", function(){
+    mode = mode === "login" ? "signup" : "login";
+    showError("");
+    applyMode();
+  });
+  ageBox.addEventListener("change", refreshGate);
+  termsBox.addEventListener("change", refreshGate);
+  termsLink.addEventListener("click", function(e){
+    e.preventDefault();
+    var open = termsPanel.hidden;
+    termsPanel.hidden = !open;
+    termsLink.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  pwToggle.addEventListener("click", function(){
+    var show = pwIn.type === "password";
+    pwIn.type = show ? "text" : "password";
+    pwToggle.textContent = show ? "Hide" : "Show";
+    pwToggle.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    showError("");
+    if (!verified()){ showError("Confirm you are 18 or older and agree to the Terms & Conditions to unlock the button."); return; }
+    var email = emailIn.value.trim();
+    if (!email){ showError("Enter your email."); return; }
+    if (mode === "signup" && pwIn.value.length < 8){ showError("Password needs at least 8 characters."); return; }
+    if (mode === "login" && !pwIn.value){ showError("Enter your password."); return; }
+    // Signed in for this page session.
+    $("smEmail").textContent = email;
+    $("smAvatar").textContent = email.charAt(0).toUpperCase() || "U";
+    bar.style.display = "none";
+    userBox.classList.add("on");
+    pwIn.value = "";
+    resetGate();
+    closeForm();
+  });
+
+  logoutBtn.addEventListener("click", function(){
+    userBox.classList.remove("on");
+    bar.style.display = "";
+    emailIn.value = "";
+    pwIn.value = "";
+    mode = "login";
+    resetGate();
+    closeForm();
+  });
+
+  applyMode();
+})();
+</script>
+</body>
+</html>
